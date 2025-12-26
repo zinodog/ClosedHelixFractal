@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toroidal Helix⁴</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0a0a12;
+      color: #c0d0e0;
+      display: flex;
+    }
+    .svg-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    #helixSvg {
+      width: 100%;
+      height: 100%;
+    }
+    .controls {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(18, 18, 26, 0.95);
+      border-radius: 12px;
+      padding: 20px;
+      width: 290px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      z-index: 100;
+    }
+    .controls.collapsed {
+      width: auto;
+      padding: 10px 15px;
+    }
+    .controls.collapsed .control-content {
+      display: none;
+    }
+    .toggle-btn {
+      background: none;
+      border: none;
+      color: #7ab8ff;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title {
+      color: #7ab8ff;
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+      margin-top: 14px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #2a3a4a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title:first-of-type {
+      margin-top: 10px;
+    }
+    .section-title input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+    }
+    .control-group {
+      margin-bottom: 10px;
+    }
+    .control-group label {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 0.72rem;
+      color: #8aa8c8;
+    }
+    .control-group .value {
+      color: #7ab8ff;
+      font-weight: bold;
+      float: right;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: #2a2a3a;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4a90d9;
+      cursor: pointer;
+    }
+    .btn {
+      background: #2a4a6a;
+      color: #c0d0e0;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      margin-top: 10px;
+      width: 100%;
+    }
+    .btn:hover {
+      background: #3a5a7a;
+    }
+    .btn.active {
+      background: #4a7a4a;
+    }
+    .color-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .color-row input[type="color"] {
+      width: 28px;
+      height: 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .color-row span {
+      font-size: 0.72rem;
+      color: #8aa8c8;
+    }
+    h1 {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: #7ab8ff;
+      font-size: 1.3rem;
+      z-index: 100;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+    .controls::-webkit-scrollbar {
+      width: 6px;
+    }
+    .controls::-webkit-scrollbar-track {
+      background: #1a1a24;
+      border-radius: 3px;
+    }
+    .controls::-webkit-scrollbar-thumb {
+      background: #3a4a5a;
+      border-radius: 3px;
+    }
+    .zoom-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      color: #5a6a7a;
+      font-size: 0.75rem;
+      z-index: 100;
+    }
+    .anim-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .anim-row .btn {
+      flex: 1;
+      margin-top: 0;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0;
+      font-size: 0.75rem;
+    }
+    .checkbox-row input {
+      width: 14px;
+      height: 14px;
+    }
+    .sub-section {
+      margin-left: 8px;
+      padding-left: 8px;
+      border-left: 2px solid #2a3a4a;
+      margin-top: 8px;
+    }
+    .sub-title {
+      font-size: 0.72rem;
+      color: #6a8aaa;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Toroidal Helix⁴</h1>
+  <div class="zoom-hint">Mouse wheel to zoom • Drag to pan</div>
+  
+  <div class="svg-container">
+    <svg id="helixSvg" viewBox="-300 -350 600 750" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="1.5" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <filter id="tracerGlow">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <filter id="projectionGlow">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <linearGradient id="floorGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#0a0a12"/>
+          <stop offset="30%" stop-color="#12141a"/>
+          <stop offset="100%" stop-color="#0a0a12"/>
+        </linearGradient>
+      </defs>
+      <rect id="bg" x="-5000" y="-5000" width="10000" height="10000" fill="#0a0a12"/>
+      
+      <!-- Shadow floor plane -->
+      <ellipse id="shadowFloor" cx="0" cy="320" rx="250" ry="60" fill="url(#floorGradient)" opacity="0.5"/>
+      
+      <!-- 2D Projection group (rendered below the helix) -->
+      <g id="shadowGroup" filter="url(#projectionGlow)"></g>
+      
+      <!-- Main helix -->
+      <g id="helixGroup" filter="url(#glow)"></g>
+      
+      <!-- Tracers on top -->
+      <g id="tracerGroup" filter="url(#tracerGlow)"></g>
+    </svg>
+  </div>
+  
+  <div class="controls" id="controlPanel">
+    <button class="toggle-btn" onclick="toggleControls()">
+      <span id="toggleIcon">◀</span> <span id="toggleText">Controls</span>
+    </button>
+    
+    <div class="control-content">
+      
+      <div class="section-title">Animation</div>
+      
+      <div class="anim-row">
+        <button class="btn" id="btnPlay" onclick="toggleAnimation()">▶ Play</button>
+        <button class="btn" onclick="resetView()">Reset</button>
+      </div>
+      
+      <div class="control-group">
+        <label>Rotate Speed <span class="value" id="rotateSpeedVal">15</span></label>
+        <input type="range" id="rotateSpeed" min="0" max="100" value="15">
+      </div>
+      
+      <div class="control-group">
+        <label>L1 Phase Speed <span class="value" id="phase1SpeedVal">0</span></label>
+        <input type="range" id="phase1Speed" min="0" max="50" value="0">
+      </div>
+      
+      <div class="control-group">
+        <label>L2 Phase Speed <span class="value" id="phase2SpeedVal">0</span></label>
+        <input type="range" id="phase2Speed" min="0" max="100" value="0">
+      </div>
+      
+      <div class="control-group">
+        <label>L3 Phase Speed <span class="value" id="phase3SpeedVal">0</span></label>
+        <input type="range" id="phase3Speed" min="0" max="200" value="0">
+      </div>
+      
+      <div class="control-group">
+        <label>L4 Phase Speed <span class="value" id="phase4SpeedVal">0</span></label>
+        <input type="range" id="phase4Speed" min="0" max="300" value="0">
+      </div>
+      
+      <div class="section-title">Tracers</div>
+      
+      <div class="checkbox-row">
+        <input type="checkbox" id="showTracers">
+        <label for="showTracers">Show tracer dots</label>
+      </div>
+      
+      <div class="checkbox-row">
+        <input type="checkbox" id="showShadows">
+        <label for="showShadows">Show 2D projection</label>
+      </div>
+      
+      <div class="checkbox-row">
+        <input type="checkbox" id="syncTracers" checked>
+        <label for="syncTracers">Sync all tracers</label>
+      </div>
+      
+      <div class="control-group">
+        <label>Trail Length <span class="value" id="trailLengthVal">20</span></label>
+        <input type="range" id="trailLength" min="0" max="50" value="20">
+      </div>
+      
+      <div class="control-group">
+        <label>Projection Y Position <span class="value" id="shadowYVal">320</span></label>
+        <input type="range" id="shadowY" min="200" max="400" value="320">
+      </div>
+      
+      <div class="control-group">
+        <label>Projection Opacity <span class="value" id="shadowOpacityVal">0.4</span></label>
+        <input type="range" id="shadowOpacity" min="0.1" max="1" value="0.4" step="0.05">
+      </div>
+      
+      <div class="sub-section">
+        <div class="sub-title">L1 Tracer</div>
+        <div class="control-group">
+          <label>Speed (cycles/min) <span class="value" id="tracer1SpeedVal">12</span></label>
+          <input type="range" id="tracer1Speed" min="1" max="60" value="12">
+        </div>
+        <div class="control-group">
+          <label>Size <span class="value" id="tracer1SizeVal">2</span></label>
+          <input type="range" id="tracer1Size" min="1" max="25" value="2">
+        </div>
+      </div>
+      
+      <div class="sub-section">
+        <div class="sub-title">L2 Tracer</div>
+        <div class="control-group">
+          <label>Speed (cycles/min) <span class="value" id="tracer2SpeedVal">12</span></label>
+          <input type="range" id="tracer2Speed" min="1" max="60" value="12">
+        </div>
+        <div class="control-group">
+          <label>Size <span class="value" id="tracer2SizeVal">2</span></label>
+          <input type="range" id="tracer2Size" min="1" max="20" value="2">
+        </div>
+      </div>
+      
+      <div class="sub-section">
+        <div class="sub-title">L3 Tracer</div>
+        <div class="control-group">
+          <label>Speed (cycles/min) <span class="value" id="tracer3SpeedVal">12</span></label>
+          <input type="range" id="tracer3Speed" min="1" max="60" value="12">
+        </div>
+        <div class="control-group">
+          <label>Size <span class="value" id="tracer3SizeVal">2</span></label>
+          <input type="range" id="tracer3Size" min="1" max="15" value="2">
+        </div>
+      </div>
+      
+      <div class="sub-section">
+        <div class="sub-title">L4 Tracer</div>
+        <div class="control-group">
+          <label>Speed (cycles/min) <span class="value" id="tracer4SpeedVal">12</span></label>
+          <input type="range" id="tracer4Speed" min="1" max="60" value="12">
+        </div>
+        <div class="control-group">
+          <label>Size <span class="value" id="tracer4SizeVal">2</span></label>
+          <input type="range" id="tracer4Size" min="1" max="12" value="2">
+        </div>
+      </div>
+      
+      <div class="section-title">
+        <input type="checkbox" id="showL1" checked>
+        Level 1 — Torus
+      </div>
+      
+      <div class="color-row">
+        <input type="color" id="colorL1" value="#ff6a00">
+        <span>Color</span>
+      </div>
+      
+      <div class="control-group">
+        <label>Major Radius (R₁) <span class="value" id="R1Val">120</span></label>
+        <input type="range" id="R1" min="50" max="200" value="120">
+      </div>
+      
+      <div class="control-group">
+        <label>Loops <span class="value" id="loops1Val">1</span></label>
+        <input type="range" id="loops1" min="1" max="5" value="1" step="1">
+      </div>
+      
+      <div class="control-group">
+        <label>Stroke <span class="value" id="stroke1Val">3</span></label>
+        <input type="range" id="stroke1" min="0.5" max="12" value="3" step="0.5">
+      </div>
+      
+      <div class="section-title">
+        <input type="checkbox" id="showL2" checked>
+        Level 2 — Coil around L1
+      </div>
+      
+      <div class="color-row">
+        <input type="color" id="colorL2" value="#00cc88">
+        <span>Color</span>
+      </div>
+      
+      <div class="control-group">
+        <label>Tube Radius (R₂) <span class="value" id="R2Val">40</span></label>
+        <input type="range" id="R2" min="5" max="80" value="40">
+      </div>
+      
+      <div class="control-group">
+        <label>Windings <span class="value" id="windings2Val">7</span></label>
+        <input type="range" id="windings2" min="3" max="60" value="7">
+      </div>
+      
+      <div class="control-group">
+        <label>Stroke <span class="value" id="stroke2Val">2</span></label>
+        <input type="range" id="stroke2" min="0.5" max="8" value="2" step="0.5">
+      </div>
+      
+      <div class="section-title">
+        <input type="checkbox" id="showL3" checked>
+        Level 3 — Coil around L2
+      </div>
+      
+      <div class="color-row">
+        <input type="color" id="colorL3" value="#cc44ff">
+        <span>Color</span>
+      </div>
+      
+      <div class="control-group">
+        <label>Tube Radius (R₃) <span class="value" id="R3Val">12</span></label>
+        <input type="range" id="R3" min="2" max="30" value="12">
+      </div>
+      
+      <div class="control-group">
+        <label>Windings per L2 loop <span class="value" id="windings3Val">6</span></label>
+        <input type="range" id="windings3" min="2" max="20" value="6">
+      </div>
+      
+      <div class="control-group">
+        <label>Stroke <span class="value" id="stroke3Val">1</span></label>
+        <input type="range" id="stroke3" min="0.5" max="5" value="1" step="0.5">
+      </div>
+      
+      <div class="section-title">
+        <input type="checkbox" id="showL4" checked>
+        Level 4 — Coil around L3
+      </div>
+      
+      <div class="color-row">
+        <input type="color" id="colorL4" value="#44ddff">
+        <span>Color</span>
+      </div>
+      
+      <div class="control-group">
+        <label>Tube Radius (R₄) <span class="value" id="R4Val">4</span></label>
+        <input type="range" id="R4" min="1" max="15" value="4">
+      </div>
+      
+      <div class="control-group">
+        <label>Windings per L3 loop <span class="value" id="windings4Val">5</span></label>
+        <input type="range" id="windings4" min="2" max="15" value="5">
+      </div>
+      
+      <div class="control-group">
+        <label>Stroke <span class="value" id="stroke4Val">0.5</span></label>
+        <input type="range" id="stroke4" min="0.5" max="4" value="0.5" step="0.5">
+      </div>
+      
+      <div class="section-title">View</div>
+      
+      <div class="control-group">
+        <label>Tilt X (°) <span class="value" id="tiltXVal">59</span></label>
+        <input type="range" id="tiltX" min="-180" max="180" value="59">
+      </div>
+      
+      <div class="control-group">
+        <label>Tilt Y (°) <span class="value" id="tiltYVal">-5</span></label>
+        <input type="range" id="tiltY" min="-180" max="180" value="-5">
+      </div>
+      
+      <div class="control-group">
+        <label>Rotation Z (°) <span class="value" id="rotateZVal">-98</span></label>
+        <input type="range" id="rotateZ" min="-180" max="180" value="-98">
+      </div>
+      
+      <div class="control-group">
+        <label>Zoom <span class="value" id="zoomVal">2.0</span></label>
+        <input type="range" id="zoom" min="0.2" max="5" value="2" step="0.1">
+      </div>
+      
+      <button class="btn" onclick="downloadSVG()">Download SVG</button>
+    </div>
+  </div>
+
+  <script>
+    let params = {
+      showL1: true,
+      R1: 120,
+      loops1: 1,
+      stroke1: 3,
+      colorL1: '#ff6a00',
+      
+      showL2: true,
+      R2: 40,
+      windings2: 7,
+      stroke2: 2,
+      colorL2: '#00cc88',
+      
+      showL3: true,
+      R3: 12,
+      windings3: 6,
+      stroke3: 1,
+      colorL3: '#cc44ff',
+      
+      showL4: true,
+      R4: 4,
+      windings4: 5,
+      stroke4: 0.5,
+      colorL4: '#44ddff',
+      
+      tiltX: 59,
+      tiltY: -5,
+      rotateZ: -98,
+      zoom: 2,
+      panX: 0,
+      panY: 0,
+      
+      rotateSpeed: 15,
+      phase1Speed: 0,
+      phase2Speed: 0,
+      phase3Speed: 0,
+      phase4Speed: 0,
+      
+      showTracers: false,
+      showShadows: false,
+      syncTracers: true,
+      trailLength: 20,
+      shadowY: 320,
+      shadowOpacity: 0.4,
+      
+      tracer1Speed: 12,
+      tracer1Size: 2,
+      tracer2Speed: 12,
+      tracer2Size: 2,
+      tracer3Speed: 12,
+      tracer3Size: 2,
+      tracer4Speed: 12,
+      tracer4Size: 2
+    };
+
+    let animating = false;
+    let animationId = null;
+    let animTime = 0;
+    let lastFrameTime = 0;
+
+    // Store tracer positions for shadow rendering
+    let currentTracerData = [];
+
+    const baseViewBox = { x: -300, y: -350, w: 600, h: 750 };
+
+    function updateViewBox() {
+      const svg = document.getElementById('helixSvg');
+      const z = params.zoom;
+      const w = baseViewBox.w / z;
+      const h = baseViewBox.h / z;
+      const x = baseViewBox.x + (baseViewBox.w - w) / 2 - params.panX / z;
+      const y = baseViewBox.y + (baseViewBox.h - h) / 2 - params.panY / z;
+      svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+    }
+
+    function toggleControls() {
+      const panel = document.getElementById('controlPanel');
+      const icon = document.getElementById('toggleIcon');
+      const text = document.getElementById('toggleText');
+      panel.classList.toggle('collapsed');
+      icon.textContent = panel.classList.contains('collapsed') ? '▶' : '◀';
+      text.textContent = panel.classList.contains('collapsed') ? '' : 'Controls';
+    }
+
+    function toggleAnimation() {
+      animating = !animating;
+      const btn = document.getElementById('btnPlay');
+      if (animating) {
+        btn.textContent = '⏸ Pause';
+        btn.classList.add('active');
+        lastFrameTime = performance.now();
+        animate();
+      } else {
+        btn.textContent = '▶ Play';
+        btn.classList.remove('active');
+        if (animationId) cancelAnimationFrame(animationId);
+      }
+    }
+
+    function animate() {
+      if (!animating) return;
+      const now = performance.now();
+      animTime += (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+      renderHelix(animTime);
+      renderTracers(animTime);
+      renderShadows();
+      animationId = requestAnimationFrame(animate);
+    }
+
+    function applyView(x, y, z, tiltXRad, tiltYRad, rotZRad) {
+      let x1 = x * Math.cos(rotZRad) - y * Math.sin(rotZRad);
+      let y1 = x * Math.sin(rotZRad) + y * Math.cos(rotZRad);
+      let z1 = z;
+      let x2 = x1 * Math.cos(tiltYRad) + z1 * Math.sin(tiltYRad);
+      let y2 = y1;
+      let z2 = -x1 * Math.sin(tiltYRad) + z1 * Math.cos(tiltYRad);
+      let x3 = x2;
+      let y3 = y2 * Math.cos(tiltXRad) - z2 * Math.sin(tiltXRad);
+      let z3 = y2 * Math.sin(tiltXRad) + z2 * Math.cos(tiltXRad);
+      return { x: x3, y: y3, z: z3 };
+    }
+
+    // Get raw 3D position without view transform (for shadow calculation)
+    function getRaw3DPoint(getFrameFn, t, viewParams, level) {
+      if (level === 1) {
+        const { R1, loops1 } = params;
+        const { phase1 } = viewParams;
+        const theta = t * 2 * Math.PI * loops1 + phase1;
+        return { x: R1 * Math.cos(theta), y: R1 * Math.sin(theta), z: 0 };
+      }
+      // For other levels, we need the frame position
+      const frame = getFrameFn(t, viewParams);
+      return frame.p;
+    }
+
+    function getViewParams(time) {
+      const { tiltX, tiltY, rotateZ, rotateSpeed, phase1Speed, phase2Speed, phase3Speed, phase4Speed } = params;
+      const animRotate = (rotateSpeed * time * Math.PI / 180);
+      return {
+        tiltXRad: tiltX * Math.PI / 180,
+        tiltYRad: tiltY * Math.PI / 180,
+        rotZRad: rotateZ * Math.PI / 180 + animRotate,
+        phase1: phase1Speed * time * Math.PI / 180,
+        phase2: phase2Speed * time * Math.PI / 180,
+        phase3: phase3Speed * time * Math.PI / 180,
+        phase4: phase4Speed * time * Math.PI / 180
+      };
+    }
+
+    function getLevel1Point(t, viewParams) {
+      const { R1, loops1 } = params;
+      const { tiltXRad, tiltYRad, rotZRad, phase1 } = viewParams;
+      const theta = t * 2 * Math.PI * loops1 + phase1;
+      return applyView(R1 * Math.cos(theta), R1 * Math.sin(theta), 0, tiltXRad, tiltYRad, rotZRad);
+    }
+
+    function getLevel1Frame(t, viewParams) {
+      const { R1, loops1 } = params;
+      const { phase1 } = viewParams;
+      const theta = t * 2 * Math.PI * loops1 + phase1;
+      const px = R1 * Math.cos(theta), py = R1 * Math.sin(theta), pz = 0;
+      const tx = -R1 * Math.sin(theta), ty = R1 * Math.cos(theta), tz = 0;
+      const tLen = Math.sqrt(tx*tx + ty*ty + tz*tz);
+      const T = { x: tx/tLen, y: ty/tLen, z: tz/tLen };
+      const N = { x: -Math.cos(theta), y: -Math.sin(theta), z: 0 };
+      const B = { x: T.y * N.z - T.z * N.y, y: T.z * N.x - T.x * N.z, z: T.x * N.y - T.y * N.x };
+      return { p: { x: px, y: py, z: pz }, T, N, B };
+    }
+
+    function getLevel2Point(t, viewParams) {
+      const { R2, windings2 } = params;
+      const { tiltXRad, tiltYRad, rotZRad, phase2 } = viewParams;
+      const frame = getLevel1Frame(t, viewParams);
+      const phi = t * 2 * Math.PI * windings2 + phase2;
+      const x = frame.p.x + R2 * (Math.cos(phi) * frame.N.x + Math.sin(phi) * frame.B.x);
+      const y = frame.p.y + R2 * (Math.cos(phi) * frame.N.y + Math.sin(phi) * frame.B.y);
+      const z = frame.p.z + R2 * (Math.cos(phi) * frame.N.z + Math.sin(phi) * frame.B.z);
+      return applyView(x, y, z, tiltXRad, tiltYRad, rotZRad);
+    }
+
+    function getLevel2Frame(t, viewParams) {
+      const { R2, windings2 } = params;
+      const { phase2 } = viewParams;
+      const frame1 = getLevel1Frame(t, viewParams);
+      const phi = t * 2 * Math.PI * windings2 + phase2;
+      const px = frame1.p.x + R2 * (Math.cos(phi) * frame1.N.x + Math.sin(phi) * frame1.B.x);
+      const py = frame1.p.y + R2 * (Math.cos(phi) * frame1.N.y + Math.sin(phi) * frame1.B.y);
+      const pz = frame1.p.z + R2 * (Math.cos(phi) * frame1.N.z + Math.sin(phi) * frame1.B.z);
+      const dt = 0.0001;
+      const frame1b = getLevel1Frame(t + dt, viewParams);
+      const phib = (t + dt) * 2 * Math.PI * windings2 + phase2;
+      const px2 = frame1b.p.x + R2 * (Math.cos(phib) * frame1b.N.x + Math.sin(phib) * frame1b.B.x);
+      const py2 = frame1b.p.y + R2 * (Math.cos(phib) * frame1b.N.y + Math.sin(phib) * frame1b.B.y);
+      const pz2 = frame1b.p.z + R2 * (Math.cos(phib) * frame1b.N.z + Math.sin(phib) * frame1b.B.z);
+      const tx = px2 - px, ty = py2 - py, tz = pz2 - pz;
+      const tLen = Math.sqrt(tx*tx + ty*ty + tz*tz) || 1;
+      const T = { x: tx/tLen, y: ty/tLen, z: tz/tLen };
+      const nx = px - frame1.p.x, ny = py - frame1.p.y, nz = pz - frame1.p.z;
+      const nLen = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
+      const N = { x: nx/nLen, y: ny/nLen, z: nz/nLen };
+      const bx = T.y * N.z - T.z * N.y, by = T.z * N.x - T.x * N.z, bz = T.x * N.y - T.y * N.x;
+      const bLen = Math.sqrt(bx*bx + by*by + bz*bz) || 1;
+      const B = { x: bx/bLen, y: by/bLen, z: bz/bLen };
+      return { p: { x: px, y: py, z: pz }, T, N, B };
+    }
+
+    function getLevel3Point(t, viewParams) {
+      const { R3, windings3, windings2 } = params;
+      const { tiltXRad, tiltYRad, rotZRad, phase3 } = viewParams;
+      const frame2 = getLevel2Frame(t, viewParams);
+      const psi = t * 2 * Math.PI * windings2 * windings3 + phase3;
+      const x = frame2.p.x + R3 * (Math.cos(psi) * frame2.N.x + Math.sin(psi) * frame2.B.x);
+      const y = frame2.p.y + R3 * (Math.cos(psi) * frame2.N.y + Math.sin(psi) * frame2.B.y);
+      const z = frame2.p.z + R3 * (Math.cos(psi) * frame2.N.z + Math.sin(psi) * frame2.B.z);
+      return applyView(x, y, z, tiltXRad, tiltYRad, rotZRad);
+    }
+
+    function getLevel3Frame(t, viewParams) {
+      const { R3, windings3, windings2 } = params;
+      const { phase3 } = viewParams;
+      const frame2 = getLevel2Frame(t, viewParams);
+      const psi = t * 2 * Math.PI * windings2 * windings3 + phase3;
+      const px = frame2.p.x + R3 * (Math.cos(psi) * frame2.N.x + Math.sin(psi) * frame2.B.x);
+      const py = frame2.p.y + R3 * (Math.cos(psi) * frame2.N.y + Math.sin(psi) * frame2.B.y);
+      const pz = frame2.p.z + R3 * (Math.cos(psi) * frame2.N.z + Math.sin(psi) * frame2.B.z);
+      const dt = 0.00005;
+      const frame2b = getLevel2Frame(t + dt, viewParams);
+      const psib = (t + dt) * 2 * Math.PI * windings2 * windings3 + phase3;
+      const px2 = frame2b.p.x + R3 * (Math.cos(psib) * frame2b.N.x + Math.sin(psib) * frame2b.B.x);
+      const py2 = frame2b.p.y + R3 * (Math.cos(psib) * frame2b.N.y + Math.sin(psib) * frame2b.B.y);
+      const pz2 = frame2b.p.z + R3 * (Math.cos(psib) * frame2b.N.z + Math.sin(psib) * frame2b.B.z);
+      const tx = px2 - px, ty = py2 - py, tz = pz2 - pz;
+      const tLen = Math.sqrt(tx*tx + ty*ty + tz*tz) || 1;
+      const T = { x: tx/tLen, y: ty/tLen, z: tz/tLen };
+      const nx = px - frame2.p.x, ny = py - frame2.p.y, nz = pz - frame2.p.z;
+      const nLen = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
+      const N = { x: nx/nLen, y: ny/nLen, z: nz/nLen };
+      const bx = T.y * N.z - T.z * N.y, by = T.z * N.x - T.x * N.z, bz = T.x * N.y - T.y * N.x;
+      const bLen = Math.sqrt(bx*bx + by*by + bz*bz) || 1;
+      const B = { x: bx/bLen, y: by/bLen, z: bz/bLen };
+      return { p: { x: px, y: py, z: pz }, T, N, B };
+    }
+
+    function getLevel4Point(t, viewParams) {
+      const { R4, windings4, windings3, windings2 } = params;
+      const { tiltXRad, tiltYRad, rotZRad, phase4 } = viewParams;
+      const frame3 = getLevel3Frame(t, viewParams);
+      const omega = t * 2 * Math.PI * windings2 * windings3 * windings4 + phase4;
+      const x = frame3.p.x + R4 * (Math.cos(omega) * frame3.N.x + Math.sin(omega) * frame3.B.x);
+      const y = frame3.p.y + R4 * (Math.cos(omega) * frame3.N.y + Math.sin(omega) * frame3.B.y);
+      const z = frame3.p.z + R4 * (Math.cos(omega) * frame3.N.z + Math.sin(omega) * frame3.B.z);
+      return applyView(x, y, z, tiltXRad, tiltYRad, rotZRad);
+    }
+
+    function generateLevel1(time) {
+      const samples = 500;
+      const viewParams = getViewParams(time);
+      const points = [];
+      for (let i = 0; i <= samples; i++) points.push(getLevel1Point(i / samples, viewParams));
+      return points;
+    }
+
+    function generateLevel2(time) {
+      const samples = 2000;
+      const viewParams = getViewParams(time);
+      const points = [];
+      for (let i = 0; i <= samples; i++) points.push(getLevel2Point(i / samples, viewParams));
+      return points;
+    }
+
+    function generateLevel3(time) {
+      const samples = 8000;
+      const viewParams = getViewParams(time);
+      const points = [];
+      for (let i = 0; i <= samples; i++) points.push(getLevel3Point(i / samples, viewParams));
+      return points;
+    }
+
+    function generateLevel4(time) {
+      const samples = 20000;
+      const viewParams = getViewParams(time);
+      const points = [];
+      for (let i = 0; i <= samples; i++) points.push(getLevel4Point(i / samples, viewParams));
+      return points;
+    }
+
+    function darken(hex, factor) {
+      const num = parseInt(hex.slice(1), 16);
+      const r = Math.floor(((num >> 16) & 255) * factor);
+      const g = Math.floor(((num >> 8) & 255) * factor);
+      const b = Math.floor((num & 255) * factor);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function lighten(hex, factor) {
+      const num = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, Math.floor(((num >> 16) & 255) + (255 - ((num >> 16) & 255)) * factor));
+      const g = Math.min(255, Math.floor(((num >> 8) & 255) + (255 - ((num >> 8) & 255)) * factor));
+      const b = Math.min(255, Math.floor((num & 255) + (255 - (num & 255)) * factor));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function createSegments(points, color, strokeWidth, level) {
+      let minZ = Infinity, maxZ = -Infinity;
+      points.forEach(p => { minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); });
+      const zRange = maxZ - minZ || 1;
+      const segments = [];
+      for (let i = 0; i < points.length - 1; i++) {
+        const zAvg = (points[i].z + points[i+1].z) / 2;
+        const depth = (zAvg - minZ) / zRange;
+        segments.push({ x1: points[i].x, y1: points[i].y, x2: points[i+1].x, y2: points[i+1].y, z: zAvg, depth, color, strokeWidth, level });
+      }
+      return segments;
+    }
+
+    function renderHelix(time = 0) {
+      const group = document.getElementById('helixGroup');
+      group.innerHTML = '';
+      let allSegments = [];
+      if (params.showL1) allSegments = allSegments.concat(createSegments(generateLevel1(time), params.colorL1, params.stroke1, 1));
+      if (params.showL2) allSegments = allSegments.concat(createSegments(generateLevel2(time), params.colorL2, params.stroke2, 2));
+      if (params.showL3) allSegments = allSegments.concat(createSegments(generateLevel3(time), params.colorL3, params.stroke3, 3));
+      if (params.showL4) allSegments = allSegments.concat(createSegments(generateLevel4(time), params.colorL4, params.stroke4, 4));
+      allSegments.sort((a, b) => a.z - b.z);
+      allSegments.forEach(seg => {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', seg.x1.toFixed(2));
+        line.setAttribute('y1', seg.y1.toFixed(2));
+        line.setAttribute('x2', seg.x2.toFixed(2));
+        line.setAttribute('y2', seg.y2.toFixed(2));
+        const shade = 0.2 + 0.8 * seg.depth;
+        line.setAttribute('stroke', darken(seg.color, shade));
+        line.setAttribute('stroke-width', (seg.strokeWidth * (0.4 + 0.6 * seg.depth)).toFixed(2));
+        line.setAttribute('stroke-linecap', 'round');
+        group.appendChild(line);
+      });
+      updateViewBox();
+    }
+
+    function renderTracers(time = 0) {
+      const group = document.getElementById('tracerGroup');
+      group.innerHTML = '';
+      currentTracerData = []; // Reset tracer data for projections
+      
+      if (!params.showTracers) return;
+      
+      const viewParams = getViewParams(time);
+      const trailLen = params.trailLength;
+      
+      let progress1, progress2, progress3, progress4;
+      
+      if (params.syncTracers) {
+        const avgSpeed = (params.tracer1Speed + params.tracer2Speed + params.tracer3Speed + params.tracer4Speed) / 4;
+        const syncProgress = (time * avgSpeed / 60) % 1;
+        progress1 = progress2 = progress3 = progress4 = syncProgress;
+      } else {
+        progress1 = (time * params.tracer1Speed / 60) % 1;
+        progress2 = (time * params.tracer2Speed / 60) % 1;
+        progress3 = (time * params.tracer3Speed / 60) % 1;
+        progress4 = (time * params.tracer4Speed / 60) % 1;
+      }
+      
+      function addTrail(getPointFn, progress, size, color, trailStep, level) {
+        const trailPoints = [];
+        // More points for higher levels (more complex curves)
+        const basePoints = Math.max(2, trailLen * 2);
+        const levelMultiplier = level === 4 ? 8 : level === 3 ? 5 : level === 2 ? 3 : 1;
+        const numPoints = basePoints * levelMultiplier;
+        const adjustedStep = trailStep / levelMultiplier;
+        
+        for (let i = 0; i <= numPoints; i++) {
+          let t = progress - (i * adjustedStep);
+          if (t < 0) t += 1;
+          const pt = getPointFn(t, viewParams);
+          trailPoints.push({ 
+            x: pt.x, 
+            y: pt.y, 
+            z: pt.z, 
+            progress: i / numPoints,
+            color: color,
+            size: size,
+            level: level
+          });
+        }
+        
+        // Store for projection
+        trailPoints.forEach(pt => {
+          currentTracerData.push({
+            x: pt.x, y: pt.y, z: pt.z,
+            size: pt.size * (1 - pt.progress * 0.7),
+            color: pt.progress === 0 ? lighten(color, 0.5) : color,
+            opacity: 1 - pt.progress * 0.8,
+            level: level
+          });
+        });
+        
+        // Create gradient for this trail
+        const gradientId = `trailGrad${level}`;
+        let defs = document.querySelector('#helixSvg defs');
+        
+        // Remove old gradient if exists
+        const oldGrad = document.getElementById(gradientId);
+        if (oldGrad) oldGrad.remove();
+        
+        const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+        gradient.setAttribute('id', gradientId);
+        gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+        if (trailPoints.length >= 2) {
+          gradient.setAttribute('x1', trailPoints[0].x);
+          gradient.setAttribute('y1', trailPoints[0].y);
+          gradient.setAttribute('x2', trailPoints[trailPoints.length - 1].x);
+          gradient.setAttribute('y2', trailPoints[trailPoints.length - 1].y);
+        }
+        
+        const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+        stop1.setAttribute('offset', '0%');
+        stop1.setAttribute('stop-color', lighten(color, 0.6));
+        stop1.setAttribute('stop-opacity', '1');
+        
+        const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+        stop2.setAttribute('offset', '100%');
+        stop2.setAttribute('stop-color', color);
+        stop2.setAttribute('stop-opacity', '0');
+        
+        gradient.appendChild(stop1);
+        gradient.appendChild(stop2);
+        defs.appendChild(gradient);
+        
+        // Draw trail as segments with varying width and opacity
+        for (let i = 0; i < trailPoints.length - 1; i++) {
+          const p1 = trailPoints[i];
+          const p2 = trailPoints[i + 1];
+          const progress1 = i / (trailPoints.length - 1);
+          const progress2 = (i + 1) / (trailPoints.length - 1);
+          
+          const opacity = 1 - progress1 * 0.9;
+          const width = size * (1 - progress1 * 0.8);
+          
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', p1.x.toFixed(2));
+          line.setAttribute('y1', p1.y.toFixed(2));
+          line.setAttribute('x2', p2.x.toFixed(2));
+          line.setAttribute('y2', p2.y.toFixed(2));
+          line.setAttribute('stroke', i === 0 ? lighten(color, 0.5) : color);
+          line.setAttribute('stroke-width', width.toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          line.setAttribute('opacity', opacity.toFixed(2));
+          line.setAttribute('data-z', ((p1.z + p2.z) / 2).toFixed(2));
+          
+          group.appendChild(line);
+        }
+        
+        // Add bright head dot
+        const head = trailPoints[0];
+        const headCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        headCircle.setAttribute('cx', head.x.toFixed(2));
+        headCircle.setAttribute('cy', head.y.toFixed(2));
+        headCircle.setAttribute('r', (size * 1.2).toFixed(2));
+        headCircle.setAttribute('fill', lighten(color, 0.7));
+        headCircle.setAttribute('opacity', '1');
+        headCircle.setAttribute('data-z', head.z.toFixed(2));
+        group.appendChild(headCircle);
+      }
+      
+      if (params.showL1) addTrail(getLevel1Point, progress1, params.tracer1Size, params.colorL1, 0.003, 1);
+      if (params.showL2) addTrail(getLevel2Point, progress2, params.tracer2Size, params.colorL2, 0.0015, 2);
+      if (params.showL3) addTrail(getLevel3Point, progress3, params.tracer3Size, params.colorL3, 0.0008, 3);
+      if (params.showL4) addTrail(getLevel4Point, progress4, params.tracer4Size, params.colorL4, 0.0004, 4);
+      
+      // Sort all elements by z-depth
+      const elements = Array.from(group.children);
+      elements.sort((a, b) => {
+        const zA = parseFloat(a.getAttribute('data-z') || 0);
+        const zB = parseFloat(b.getAttribute('data-z') || 0);
+        return zA - zB;
+      });
+      group.innerHTML = '';
+      elements.forEach(el => group.appendChild(el));
+    }
+
+    function renderShadows() {
+      const group = document.getElementById('shadowGroup');
+      group.innerHTML = '';
+      
+      if (!params.showShadows || !params.showTracers) return;
+      
+      const shadowY = params.shadowY;
+      const baseOpacity = params.shadowOpacity;
+      
+      // Update floor ellipse position
+      const floor = document.getElementById('shadowFloor');
+      floor.setAttribute('cy', shadowY);
+      
+      // Group tracer data by level for trail rendering
+      const levels = {};
+      currentTracerData.forEach(tr => {
+        if (!levels[tr.level]) levels[tr.level] = [];
+        levels[tr.level].push(tr);
+      });
+      
+      // Render colored 2D projection trails for each level
+      Object.keys(levels).forEach(level => {
+        const points = levels[level];
+        if (points.length < 2) return;
+        
+        // Draw trail segments
+        for (let i = 0; i < points.length - 1; i++) {
+          const p1 = points[i];
+          const p2 = points[i + 1];
+          
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', p1.x.toFixed(2));
+          line.setAttribute('y1', shadowY);
+          line.setAttribute('x2', p2.x.toFixed(2));
+          line.setAttribute('y2', shadowY);
+          line.setAttribute('stroke', p1.color);
+          line.setAttribute('stroke-width', (p1.size * 0.8).toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          line.setAttribute('opacity', (p1.opacity * baseOpacity).toFixed(2));
+          
+          group.appendChild(line);
+        }
+        
+        // Add bright head dot
+        if (points.length > 0) {
+          const head = points[0];
+          const headCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          headCircle.setAttribute('cx', head.x.toFixed(2));
+          headCircle.setAttribute('cy', shadowY);
+          headCircle.setAttribute('r', (head.size * 1.0).toFixed(2));
+          headCircle.setAttribute('fill', head.color);
+          headCircle.setAttribute('opacity', baseOpacity.toFixed(2));
+          group.appendChild(headCircle);
+        }
+      });
+    }
+
+    function setupControls() {
+      const rangeControls = [
+        { id: 'R1', param: 'R1', display: 'R1Val' },
+        { id: 'loops1', param: 'loops1', display: 'loops1Val' },
+        { id: 'stroke1', param: 'stroke1', display: 'stroke1Val' },
+        { id: 'R2', param: 'R2', display: 'R2Val' },
+        { id: 'windings2', param: 'windings2', display: 'windings2Val' },
+        { id: 'stroke2', param: 'stroke2', display: 'stroke2Val' },
+        { id: 'R3', param: 'R3', display: 'R3Val' },
+        { id: 'windings3', param: 'windings3', display: 'windings3Val' },
+        { id: 'stroke3', param: 'stroke3', display: 'stroke3Val' },
+        { id: 'R4', param: 'R4', display: 'R4Val' },
+        { id: 'windings4', param: 'windings4', display: 'windings4Val' },
+        { id: 'stroke4', param: 'stroke4', display: 'stroke4Val' },
+        { id: 'tiltX', param: 'tiltX', display: 'tiltXVal' },
+        { id: 'tiltY', param: 'tiltY', display: 'tiltYVal' },
+        { id: 'rotateZ', param: 'rotateZ', display: 'rotateZVal' },
+        { id: 'zoom', param: 'zoom', display: 'zoomVal' },
+        { id: 'rotateSpeed', param: 'rotateSpeed', display: 'rotateSpeedVal' },
+        { id: 'phase1Speed', param: 'phase1Speed', display: 'phase1SpeedVal' },
+        { id: 'phase2Speed', param: 'phase2Speed', display: 'phase2SpeedVal' },
+        { id: 'phase3Speed', param: 'phase3Speed', display: 'phase3SpeedVal' },
+        { id: 'phase4Speed', param: 'phase4Speed', display: 'phase4SpeedVal' },
+        { id: 'trailLength', param: 'trailLength', display: 'trailLengthVal' },
+        { id: 'shadowY', param: 'shadowY', display: 'shadowYVal' },
+        { id: 'shadowOpacity', param: 'shadowOpacity', display: 'shadowOpacityVal' },
+        { id: 'tracer1Speed', param: 'tracer1Speed', display: 'tracer1SpeedVal' },
+        { id: 'tracer1Size', param: 'tracer1Size', display: 'tracer1SizeVal' },
+        { id: 'tracer2Speed', param: 'tracer2Speed', display: 'tracer2SpeedVal' },
+        { id: 'tracer2Size', param: 'tracer2Size', display: 'tracer2SizeVal' },
+        { id: 'tracer3Speed', param: 'tracer3Speed', display: 'tracer3SpeedVal' },
+        { id: 'tracer3Size', param: 'tracer3Size', display: 'tracer3SizeVal' },
+        { id: 'tracer4Speed', param: 'tracer4Speed', display: 'tracer4SpeedVal' },
+        { id: 'tracer4Size', param: 'tracer4Size', display: 'tracer4SizeVal' }
+      ];
+      
+      rangeControls.forEach(ctrl => {
+        const input = document.getElementById(ctrl.id);
+        const display = document.getElementById(ctrl.display);
+        input.addEventListener('input', () => {
+          params[ctrl.param] = parseFloat(input.value);
+          const decimals = (ctrl.param === 'zoom' || ctrl.param === 'shadowOpacity') ? 1 : 0;
+          display.textContent = parseFloat(input.value).toFixed(decimals);
+          if (!animating) {
+            if (ctrl.param === 'zoom') updateViewBox();
+            else { renderHelix(animTime); renderTracers(animTime); renderShadows(); }
+          }
+        });
+      });
+      
+      ['colorL1', 'colorL2', 'colorL3', 'colorL4'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          params[id] = e.target.value;
+          if (!animating) { renderHelix(animTime); renderTracers(animTime); renderShadows(); }
+        });
+      });
+      
+      ['showL1', 'showL2', 'showL3', 'showL4'].forEach(id => {
+        document.getElementById(id).addEventListener('change', (e) => {
+          params[id] = e.target.checked;
+          if (!animating) { renderHelix(animTime); renderTracers(animTime); renderShadows(); }
+        });
+      });
+      
+      document.getElementById('showTracers').addEventListener('change', (e) => {
+        params.showTracers = e.target.checked;
+        if (!animating) { renderTracers(animTime); renderShadows(); }
+      });
+      
+      document.getElementById('showShadows').addEventListener('change', (e) => {
+        params.showShadows = e.target.checked;
+        if (!animating) renderShadows();
+      });
+      
+      document.getElementById('syncTracers').addEventListener('change', (e) => {
+        params.syncTracers = e.target.checked;
+        if (!animating) { renderTracers(animTime); renderShadows(); }
+      });
+    }
+
+    function setupZoomPan() {
+      const svg = document.getElementById('helixSvg');
+      let isPanning = false, startX, startY;
+      svg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        params.zoom = Math.max(0.2, Math.min(5, params.zoom * (e.deltaY > 0 ? 0.9 : 1.1)));
+        document.getElementById('zoom').value = params.zoom;
+        document.getElementById('zoomVal').textContent = params.zoom.toFixed(1);
+        updateViewBox();
+      }, { passive: false });
+      svg.addEventListener('mousedown', (e) => { isPanning = true; startX = e.clientX; startY = e.clientY; svg.style.cursor = 'grabbing'; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isPanning) return;
+        params.panX += e.clientX - startX; params.panY += e.clientY - startY;
+        startX = e.clientX; startY = e.clientY;
+        updateViewBox();
+      });
+      window.addEventListener('mouseup', () => { isPanning = false; svg.style.cursor = 'default'; });
+      let lastTouchDist = 0, lastTouchX = 0, lastTouchY = 0;
+      svg.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          lastTouchDist = Math.sqrt(dx*dx + dy*dy);
+        } else if (e.touches.length === 1) {
+          lastTouchX = e.touches[0].clientX; lastTouchY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      svg.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if (lastTouchDist > 0) {
+            params.zoom = Math.max(0.2, Math.min(5, params.zoom * dist / lastTouchDist));
+            document.getElementById('zoom').value = params.zoom;
+            document.getElementById('zoomVal').textContent = params.zoom.toFixed(1);
+            updateViewBox();
+          }
+          lastTouchDist = dist;
+        } else if (e.touches.length === 1) {
+          params.panX += e.touches[0].clientX - lastTouchX;
+          params.panY += e.touches[0].clientY - lastTouchY;
+          lastTouchX = e.touches[0].clientX; lastTouchY = e.touches[0].clientY;
+          updateViewBox();
+        }
+      }, { passive: false });
+      svg.addEventListener('touchend', () => { lastTouchDist = 0; });
+    }
+
+    function resetView() {
+      params.tiltX = 59; params.tiltY = -5; params.rotateZ = -98;
+      params.zoom = 2; params.panX = 0; params.panY = 0;
+      animTime = 0;
+      document.getElementById('tiltX').value = 59; document.getElementById('tiltXVal').textContent = '59';
+      document.getElementById('tiltY').value = -5; document.getElementById('tiltYVal').textContent = '-5';
+      document.getElementById('rotateZ').value = -98; document.getElementById('rotateZVal').textContent = '-98';
+      document.getElementById('zoom').value = 2; document.getElementById('zoomVal').textContent = '2.0';
+      if (!animating) { renderHelix(0); renderTracers(0); renderShadows(); }
+    }
+
+    function downloadSVG() {
+      // Create a new SVG with transparent background and layers
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svg.setAttribute('viewBox', document.getElementById('helixSvg').getAttribute('viewBox'));
+      svg.setAttribute('width', '1200');
+      svg.setAttribute('height', '1500');
+      
+      // Add Inkscape namespace for layer support
+      svg.setAttribute('xmlns:inkscape', 'http://www.inkscape.org/namespaces/inkscape');
+      svg.setAttribute('xmlns:sodipodi', 'http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd');
+      
+      // Copy defs (filters, gradients)
+      const defs = document.querySelector('#helixSvg defs').cloneNode(true);
+      svg.appendChild(defs);
+      
+      // Generate current helix data
+      const time = animTime;
+      const viewParams = getViewParams(time);
+      
+      // Helper to create a layer group
+      function createLayer(id, label) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('id', id);
+        g.setAttribute('inkscape:groupmode', 'layer');
+        g.setAttribute('inkscape:label', label);
+        return g;
+      }
+      
+      // Create layers for each level
+      const layer1 = createLayer('layer1', 'Level 1 - Torus');
+      const layer2 = createLayer('layer2', 'Level 2 - Coil');
+      const layer3 = createLayer('layer3', 'Level 3 - Coil');
+      const layer4 = createLayer('layer4', 'Level 4 - Coil');
+      const layerTracers = createLayer('layerTracers', 'Tracers');
+      const layerProjection = createLayer('layerProjection', '2D Projection');
+      
+      // Generate and add helix segments to appropriate layers
+      if (params.showL1) {
+        const pts1 = generateLevel1(time);
+        const segs1 = createSegments(pts1, params.colorL1, params.stroke1, 1);
+        segs1.sort((a, b) => a.z - b.z);
+        segs1.forEach(seg => {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', seg.x1.toFixed(2));
+          line.setAttribute('y1', seg.y1.toFixed(2));
+          line.setAttribute('x2', seg.x2.toFixed(2));
+          line.setAttribute('y2', seg.y2.toFixed(2));
+          const shade = 0.2 + 0.8 * seg.depth;
+          line.setAttribute('stroke', darken(seg.color, shade));
+          line.setAttribute('stroke-width', (seg.strokeWidth * (0.4 + 0.6 * seg.depth)).toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          layer1.appendChild(line);
+        });
+      }
+      
+      if (params.showL2) {
+        const pts2 = generateLevel2(time);
+        const segs2 = createSegments(pts2, params.colorL2, params.stroke2, 2);
+        segs2.sort((a, b) => a.z - b.z);
+        segs2.forEach(seg => {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', seg.x1.toFixed(2));
+          line.setAttribute('y1', seg.y1.toFixed(2));
+          line.setAttribute('x2', seg.x2.toFixed(2));
+          line.setAttribute('y2', seg.y2.toFixed(2));
+          const shade = 0.2 + 0.8 * seg.depth;
+          line.setAttribute('stroke', darken(seg.color, shade));
+          line.setAttribute('stroke-width', (seg.strokeWidth * (0.4 + 0.6 * seg.depth)).toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          layer2.appendChild(line);
+        });
+      }
+      
+      if (params.showL3) {
+        const pts3 = generateLevel3(time);
+        const segs3 = createSegments(pts3, params.colorL3, params.stroke3, 3);
+        segs3.sort((a, b) => a.z - b.z);
+        segs3.forEach(seg => {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', seg.x1.toFixed(2));
+          line.setAttribute('y1', seg.y1.toFixed(2));
+          line.setAttribute('x2', seg.x2.toFixed(2));
+          line.setAttribute('y2', seg.y2.toFixed(2));
+          const shade = 0.2 + 0.8 * seg.depth;
+          line.setAttribute('stroke', darken(seg.color, shade));
+          line.setAttribute('stroke-width', (seg.strokeWidth * (0.4 + 0.6 * seg.depth)).toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          layer3.appendChild(line);
+        });
+      }
+      
+      if (params.showL4) {
+        const pts4 = generateLevel4(time);
+        const segs4 = createSegments(pts4, params.colorL4, params.stroke4, 4);
+        segs4.sort((a, b) => a.z - b.z);
+        segs4.forEach(seg => {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', seg.x1.toFixed(2));
+          line.setAttribute('y1', seg.y1.toFixed(2));
+          line.setAttribute('x2', seg.x2.toFixed(2));
+          line.setAttribute('y2', seg.y2.toFixed(2));
+          const shade = 0.2 + 0.8 * seg.depth;
+          line.setAttribute('stroke', darken(seg.color, shade));
+          line.setAttribute('stroke-width', (seg.strokeWidth * (0.4 + 0.6 * seg.depth)).toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          layer4.appendChild(line);
+        });
+      }
+      
+      // Copy tracers
+      if (params.showTracers) {
+        const tracerGroup = document.getElementById('tracerGroup');
+        Array.from(tracerGroup.children).forEach(el => {
+          layerTracers.appendChild(el.cloneNode(true));
+        });
+      }
+      
+      // Copy projection
+      if (params.showShadows) {
+        const shadowGroup = document.getElementById('shadowGroup');
+        Array.from(shadowGroup.children).forEach(el => {
+          layerProjection.appendChild(el.cloneNode(true));
+        });
+      }
+      
+      // Add layers to SVG (bottom to top order)
+      svg.appendChild(layerProjection);
+      svg.appendChild(layer1);
+      svg.appendChild(layer2);
+      svg.appendChild(layer3);
+      svg.appendChild(layer4);
+      svg.appendChild(layerTracers);
+      
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+      const a = document.createElement('a'); 
+      a.href = URL.createObjectURL(blob);
+      a.download = 'toroidal_helix4.svg'; 
+      a.click();
+    }
+
+    setupControls();
+    setupZoomPan();
+    renderHelix(0);
+    renderTracers(0);
+    renderShadows();
+  </script>
+</body>
+</html>
